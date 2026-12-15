@@ -1,53 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
 
-// Generate a random Employer ID for demo/validation purposes
-function generateEmployerId() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let id = 'NB-';
-  for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
-  id += '-';
-  for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
-  return id;
-}
-
-// Step indicator
-function StepIndicator({ current, total }: { current: number; total: number }) {
-  return (
-    <div className="flex items-center gap-2 mb-8">
-      {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <div
-            className="w-6 h-6 rounded-full flex items-center justify-center font-mono-label transition-all"
-            style={{
-              background: i < current ? 'var(--olive)' : i === current ? 'var(--forest)' : 'rgba(10,31,26,0.1)',
-              color: i <= current ? 'white' : 'rgba(10,31,26,0.35)',
-              fontSize: '0.55rem',
-            }}
-          >
-            {i < current ? (
-              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                <path d="M5 13l4 4L19 7" />
-              </svg>
-            ) : (
-              i + 1
-            )}
-          </div>
-          {i < total - 1 && (
-            <div
-              className="w-8 h-px"
-              style={{ background: i < current ? 'var(--olive)' : 'rgba(10,31,26,0.12)' }}
-            />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+// Fixed demo Employer ID used to validate signups
+const DEMO_EMPLOYER_ID = '1234';
 
 // Email validation
 function isValidEmail(email: string) {
@@ -55,21 +14,14 @@ function isValidEmail(email: string) {
 }
 
 export default function SignupPage() {
-  const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({ name: '', email: '', employerId: '', phone: '' });
   const [emailError, setEmailError] = useState('');
   const [employerIdError, setEmployerIdError] = useState('');
-  const [validEmployerId, setValidEmployerId] = useState('');
   const [accountNotifications, setAccountNotifications] = useState(false);
   const [customerCare, setCustomerCare] = useState(false);
   const [phoneError, setPhoneError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success'>('idle');
-
-  // Generate a valid employer ID on mount (simulating what HR would provide)
-  useEffect(() => {
-    setValidEmployerId(generateEmployerId());
-  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -79,25 +31,17 @@ export default function SignupPage() {
     if (name === 'phone') setPhoneError('');
   };
 
-  const handleStep1Continue = () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!formData.name) return;
     if (!isValidEmail(formData.email)) {
       setEmailError('Please enter a valid email address (e.g. jane@company.com)');
       return;
     }
-    setStep(1);
-  };
-
-  const handleStep2Continue = () => {
-    if (formData.employerId.trim() !== validEmployerId) {
-      setEmployerIdError(`Invalid Employer ID. Please check your onboarding email and try again.`);
+    if (formData.employerId.trim() !== DEMO_EMPLOYER_ID) {
+      setEmployerIdError('Invalid Employer ID. Please check your onboarding email and try again.');
       return;
     }
-    setStep(2);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
     if (accountNotifications || customerCare) {
       const digits = formData.phone.replace(/\D/g, '');
       const tenDigits = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
@@ -158,25 +102,12 @@ export default function SignupPage() {
           <div className="relative z-10 space-y-4">
             {steps.map((s, i) => (
               <div key={i} className="flex items-center gap-4">
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-mono-label"
-                  style={{
-                    background: i < step ? 'var(--olive)' : i === step ? 'rgba(241,248,244,0.2)' : 'rgba(241,248,244,0.08)',
-                    border: i === step ? '1px solid rgba(241,248,244,0.4)' : 'none',
-                    color: 'white',
-                    fontSize: '0.6rem',
-                  }}
-                >
-                  {i < step ? (
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                      <path d="M5 13l4 4L19 7" />
-                    </svg>
-                  ) : (
-                    i + 1
-                  )}
-                </div>
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ background: 'var(--olive)' }}
+                />
                 <div>
-                  <p style={{ color: i <= step ? 'var(--ivory)' : 'rgba(241,248,244,0.4)', fontWeight: 600, fontSize: '0.85rem' }}>
+                  <p style={{ color: 'var(--ivory)', fontWeight: 600, fontSize: '0.85rem' }}>
                     {s.label}
                   </p>
                   <p style={{ color: 'rgba(241,248,244,0.35)', fontSize: '0.75rem' }}>{s.desc}</p>
@@ -211,305 +142,208 @@ export default function SignupPage() {
                 </Link>
               </div>
             ) : (
-              <>
-                <StepIndicator current={step} total={3} />
+              <form onSubmit={handleSubmit}>
+                <p className="font-mono-label mb-4" style={{ color: 'var(--olive)', fontSize: '0.65rem' }}>
+                  Create Your Account
+                </p>
+                <h1 className="headline-md mb-2" style={{ color: 'var(--forest)', fontSize: '1.75rem' }}>
+                  Join your employer&apos;s
+                  <br />
+                  <em className="italic-accent">savings program.</em>
+                </h1>
+                <p style={{ color: 'rgba(10,31,26,0.5)', fontSize: '0.85rem', lineHeight: 1.7, marginBottom: '2rem' }}>
+                  Enter your details and Employer ID, then choose your text preferences. Text alerts are optional, and you can create your account without them.
+                </p>
 
-                {/* ── STEP 0: Personal Info ── */}
-                {step === 0 && (
-                  <>
-                    <p className="font-mono-label mb-4" style={{ color: 'var(--olive)', fontSize: '0.65rem' }}>
-                      Step 1 of 3 — Your Information
-                    </p>
-                    <h1 className="headline-md mb-2" style={{ color: 'var(--forest)', fontSize: '1.75rem' }}>
-                      Let&apos;s start with
-                      <br />
-                      <em className="italic-accent">the basics.</em>
-                    </h1>
-                    <p style={{ color: 'rgba(10,31,26,0.5)', fontSize: '0.85rem', lineHeight: 1.7, marginBottom: '2rem' }}>
-                      Enter your name and work email to create your account.
-                    </p>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
-                          Full Name *
-                        </label>
-                        <input
-                          type="text"
-                          name="name"
-                          required
-                          value={formData.name}
-                          onChange={handleChange}
-                          placeholder="Jane Smith"
-                          className="w-full px-4 py-3 rounded-xl text-sm"
-                          style={{
-                            background: 'rgba(10,31,26,0.04)',
-                            border: '1px solid rgba(10,31,26,0.12)',
-                            color: 'var(--charcoal)',
-                            outline: 'none',
-                            fontFamily: 'Inter, sans-serif',
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
-                          Work Email *
-                        </label>
-                        <input
-                          type="email"
-                          name="email"
-                          required
-                          value={formData.email}
-                          onChange={handleChange}
-                          placeholder="jane@company.com"
-                          className="w-full px-4 py-3 rounded-xl text-sm"
-                          style={{
-                            background: 'rgba(10,31,26,0.04)',
-                            border: `1px solid ${emailError ? '#dc2626' : 'rgba(10,31,26,0.12)'}`,
-                            color: 'var(--charcoal)',
-                            outline: 'none',
-                            fontFamily: 'Inter, sans-serif',
-                          }}
-                        />
-                        {emailError && (
-                          <p style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.4rem' }}>{emailError}</p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleStep1Continue}
-                        className="btn-forest w-full justify-center mt-2"
-                        style={{ opacity: formData.name && formData.email ? 1 : 0.5 }}
-                      >
-                        Continue
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M5 12h14M12 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                    </div>
-                  </>
-                )}
-
-                {/* ── STEP 1: Employer ── */}
-                {step === 1 && (
-                  <>
-                    <p className="font-mono-label mb-4" style={{ color: 'var(--olive)', fontSize: '0.65rem' }}>
-                      Step 2 of 3 — Employer Connection
-                    </p>
-                    <h1 className="headline-md mb-2" style={{ color: 'var(--forest)', fontSize: '1.75rem' }}>
-                      Connect your
-                      <br />
-                      <em className="italic-accent">employer.</em>
-                    </h1>
-                    <p style={{ color: 'rgba(10,31,26,0.5)', fontSize: '0.85rem', lineHeight: 1.7, marginBottom: '2rem' }}>
-                      Enter the Employer ID from your onboarding email to link your account to your company&apos;s savings program.
-                    </p>
-
-                    <div className="space-y-4">
-                      <div>
-                        <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
-                          Employer ID *
-                        </label>
-                        <input
-                          type="text"
-                          name="employerId"
-                          required
-                          value={formData.employerId}
-                          onChange={handleChange}
-                          placeholder={validEmployerId}
-                          className="w-full px-4 py-3 rounded-xl text-sm"
-                          style={{
-                            background: 'rgba(10,31,26,0.04)',
-                            border: `1px solid ${employerIdError ? '#dc2626' : 'rgba(10,31,26,0.12)'}`,
-                            color: 'var(--charcoal)',
-                            outline: 'none',
-                            fontFamily: 'JetBrains Mono, monospace',
-                            letterSpacing: '0.05em',
-                          }}
-                        />
-                        {employerIdError ? (
-                          <p style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.4rem' }}>{employerIdError}</p>
-                        ) : (
-                          <p style={{ fontSize: '0.7rem', color: 'rgba(10,31,26,0.4)', marginTop: '0.4rem' }}>
-                            Find your Employer ID in your onboarding email or ask your HR team.
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setStep(0)}
-                          className="font-mono-label px-5 py-3 rounded-full transition-all"
-                          style={{
-                            border: '1px solid rgba(10,31,26,0.2)',
-                            color: 'var(--forest)',
-                            fontSize: '0.65rem',
-                            background: 'transparent',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Back
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleStep2Continue}
-                          className="btn-forest flex-1 justify-center"
-                          style={{ opacity: formData.employerId ? 1 : 0.5 }}
-                        >
-                          Continue
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M5 12h14M12 5l7 7-7 7" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* ── STEP 2: Savings Alerts ── */}
-                {step === 2 && (
-                  <form onSubmit={handleSubmit}>
-                    <p className="font-mono-label mb-4" style={{ color: 'var(--olive)', fontSize: '0.65rem' }}>
-                      Step 3 of 3 — Savings Alerts
-                    </p>
-                    <h1 className="headline-md mb-2" style={{ color: 'var(--forest)', fontSize: '1.75rem' }}>
-                      Stay on track
-                      <br />
-                      <em className="italic-accent">with Nest Coach.</em>
-                    </h1>
-                    <p style={{ color: 'rgba(10,31,26,0.5)', fontSize: '0.85rem', lineHeight: 1.7, marginBottom: '1.5rem' }}>
-                      Nest Coach can text you savings goal progress, emergency fund milestones, payday savings reminders and account notifications. Text alerts are optional, and you can create your account without them.
-                    </p>
-
-                    {/* What you'll receive */}
-                    <div
-                      className="rounded-xl p-4 mb-5"
-                      style={{ background: 'rgba(26,122,82,0.06)', border: '1px solid rgba(26,122,82,0.12)' }}
-                    >
-                      <p className="font-mono-label mb-3" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
-                        What Nest Coach will text you
+                <div className="space-y-4 mb-5">
+                  <div>
+                    <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Jane Smith"
+                      className="w-full px-4 py-3 rounded-xl text-sm"
+                      style={{
+                        background: 'rgba(10,31,26,0.04)',
+                        border: '1px solid rgba(10,31,26,0.12)',
+                        color: 'var(--charcoal)',
+                        outline: 'none',
+                        fontFamily: 'Inter, sans-serif',
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
+                      Work Email *
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="jane@company.com"
+                      className="w-full px-4 py-3 rounded-xl text-sm"
+                      style={{
+                        background: 'rgba(10,31,26,0.04)',
+                        border: `1px solid ${emailError ? '#dc2626' : 'rgba(10,31,26,0.12)'}`,
+                        color: 'var(--charcoal)',
+                        outline: 'none',
+                        fontFamily: 'Inter, sans-serif',
+                      }}
+                    />
+                    {emailError && (
+                      <p style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.4rem' }}>{emailError}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
+                      Employer ID *
+                    </label>
+                    <input
+                      type="text"
+                      name="employerId"
+                      required
+                      value={formData.employerId}
+                      onChange={handleChange}
+                      placeholder="Employer ID"
+                      className="w-full px-4 py-3 rounded-xl text-sm"
+                      style={{
+                        background: 'rgba(10,31,26,0.04)',
+                        border: `1px solid ${employerIdError ? '#dc2626' : 'rgba(10,31,26,0.12)'}`,
+                        color: 'var(--charcoal)',
+                        outline: 'none',
+                        fontFamily: 'JetBrains Mono, monospace',
+                        letterSpacing: '0.05em',
+                      }}
+                    />
+                    {employerIdError ? (
+                      <p style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.4rem' }}>{employerIdError}</p>
+                    ) : (
+                      <p style={{ fontSize: '0.7rem', color: 'rgba(10,31,26,0.4)', marginTop: '0.4rem' }}>
+                        Find your Employer ID in your onboarding email or ask your HR team.
                       </p>
-                      <div className="space-y-2">
-                        {[
-                          { icon: '🎯', text: 'Goal progress updates on the savings goals you set' },
-                          { icon: '🌱', text: 'Emergency fund milestones, like being halfway there' },
-                          { icon: '📅', text: 'Payday savings reminders on your pay schedule' },
-                          { icon: '🔔', text: 'Account notifications and important updates' },
-                          { icon: '✨', text: 'Promotional (if selected): new program features and monthly savings challenges' },
-                        ].map((item, i) => (
-                          <div key={i} className="flex items-start gap-2">
-                            <span style={{ fontSize: '0.85rem' }}>{item.icon}</span>
-                            <p style={{ fontSize: '0.78rem', color: 'rgba(10,31,26,0.65)', lineHeight: 1.5 }}>{item.text}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    )}
+                  </div>
+                </div>
 
-                    {/* Phone */}
-                    <div className="mb-5">
-                      <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
-                        Mobile Phone Number (required if you opt in to texts)
-                      </label>
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        placeholder="(555) 555-5555"
-                        className="w-full px-4 py-3 rounded-xl text-sm"
-                        style={{
-                          background: 'rgba(10,31,26,0.04)',
-                          border: `1px solid ${phoneError ? '#dc2626' : 'rgba(10,31,26,0.12)'}`,
-                          color: 'var(--charcoal)',
-                          outline: 'none',
-                          fontFamily: 'Inter, sans-serif',
-                        }}
-                      />
-                      {phoneError ? (
-                        <p style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.4rem' }}>{phoneError}</p>
-                      ) : (
-                        <p style={{ fontSize: '0.7rem', color: 'rgba(10,31,26,0.4)', marginTop: '0.4rem' }}>
-                          If you opt in below, this is the number Nest Builder Finance will use to send you text alerts.
-                        </p>
-                      )}
-                    </div>
+                {/* What you'll receive */}
+                <div
+                  className="rounded-xl p-4 mb-5"
+                  style={{ background: 'rgba(26,122,82,0.06)', border: '1px solid rgba(26,122,82,0.12)' }}
+                >
+                  <p className="font-mono-label mb-3" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
+                    What Nest Coach will text you
+                  </p>
+                  <div className="space-y-2">
+                    {[
+                      { icon: '🎯', text: 'Goal progress updates on the savings goals you set' },
+                      { icon: '🌱', text: 'Emergency fund milestones, like being halfway there' },
+                      { icon: '📅', text: 'Payday savings reminders on your pay schedule' },
+                      { icon: '🔔', text: 'Account notifications and important updates' },
+                      { icon: '✨', text: 'Promotional (if selected): new program features and monthly savings challenges' },
+                    ].map((item, i) => (
+                      <div key={i} className="flex items-start gap-2">
+                        <span style={{ fontSize: '0.85rem' }}>{item.icon}</span>
+                        <p style={{ fontSize: '0.78rem', color: 'rgba(10,31,26,0.65)', lineHeight: 1.5 }}>{item.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-                    {/* Terms */}
-                    <div className="space-y-3 mb-6">
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          id="termsAgreement"
-                          required
-                          className="mt-1 w-4 h-4 rounded flex-shrink-0"
-                          style={{ accentColor: 'var(--olive)' }}
-                        />
-                        <label htmlFor="termsAgreement" style={{ fontSize: '0.75rem', color: 'rgba(10,31,26,0.5)', lineHeight: 1.6 }}>
-                          I have read and agree to the{' '}
-                          <Link href="/privacy" style={{ color: 'var(--olive)', textDecoration: 'underline' }}>Privacy Policy</Link>
-                          {' '}and{' '}
-                          <Link href="/terms" style={{ color: 'var(--olive)', textDecoration: 'underline' }}>Terms of Service</Link>. *
-                        </label>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          id="accountNotifications"
-                          checked={accountNotifications}
-                          onChange={e => setAccountNotifications(e.target.checked)}
-                          className="mt-1 w-4 h-4 rounded flex-shrink-0"
-                          style={{ accentColor: 'var(--olive)' }}
-                        />
-                        <label htmlFor="accountNotifications" style={{ fontSize: '0.72rem', color: 'rgba(10,31,26,0.45)', lineHeight: 1.6 }}>
-                          By checking this box, I agree to receive Transactional Account Notification SMS messages from Nest Builder Finance at the phone number provided. I understand I may opt out at any time by replying STOP. Reply HELP for help. Message and data rates may apply. Message frequency varies. Opting in is optional and not required to submit this form. Consent is not required as a condition of purchasing any products or services.
-                        </label>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          id="customerCare"
-                          checked={customerCare}
-                          onChange={e => setCustomerCare(e.target.checked)}
-                          className="mt-1 w-4 h-4 rounded flex-shrink-0"
-                          style={{ accentColor: 'var(--olive)' }}
-                        />
-                        <label htmlFor="customerCare" style={{ fontSize: '0.72rem', color: 'rgba(10,31,26,0.45)', lineHeight: 1.6 }}>
-                          By checking this box, I agree to receive Promotional Marketing SMS messages from Nest Builder Finance at the phone number provided, including special offers and exclusive updates. I understand I may opt out at any time by replying STOP. Reply HELP for help. Message and data rates may apply. Message frequency varies. Opting in is optional and not required to submit this form. Consent is not required as a condition of purchasing any products or services.
-                        </label>
-                      </div>
-                    </div>
+                {/* Phone */}
+                <div className="mb-5">
+                  <label className="font-mono-label block mb-2" style={{ color: 'var(--olive)', fontSize: '0.6rem' }}>
+                    Mobile Phone Number (required if you opt in to texts)
+                  </label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="(555) 555-5555"
+                    className="w-full px-4 py-3 rounded-xl text-sm"
+                    style={{
+                      background: 'rgba(10,31,26,0.04)',
+                      border: `1px solid ${phoneError ? '#dc2626' : 'rgba(10,31,26,0.12)'}`,
+                      color: 'var(--charcoal)',
+                      outline: 'none',
+                      fontFamily: 'Inter, sans-serif',
+                    }}
+                  />
+                  {phoneError ? (
+                    <p style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.4rem' }}>{phoneError}</p>
+                  ) : (
+                    <p style={{ fontSize: '0.7rem', color: 'rgba(10,31,26,0.4)', marginTop: '0.4rem' }}>
+                      If you opt in below, this is the number Nest Builder Finance will use to send you text alerts.
+                    </p>
+                  )}
+                </div>
 
-                    <div className="flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setStep(1)}
-                        className="font-mono-label px-5 py-3 rounded-full transition-all"
-                        style={{
-                          border: '1px solid rgba(10,31,26,0.2)',
-                          color: 'var(--forest)',
-                          fontSize: '0.65rem',
-                          background: 'transparent',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="btn-forest flex-1 justify-center"
-                        style={{ opacity: isSubmitting ? 0.6 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
-                      >
-                        {isSubmitting ? 'Creating Account…' : 'Create Account'}
-                        {!isSubmitting && (
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M5 12h14M12 5l7 7-7 7" />
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </>
+                {/* Terms */}
+                <div className="space-y-3 mb-6">
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      id="termsAgreement"
+                      required
+                      className="mt-1 w-4 h-4 rounded flex-shrink-0"
+                      style={{ accentColor: 'var(--olive)' }}
+                    />
+                    <label htmlFor="termsAgreement" style={{ fontSize: '0.75rem', color: 'rgba(10,31,26,0.5)', lineHeight: 1.6 }}>
+                      I have read and agree to the{' '}
+                      <Link href="/privacy" style={{ color: 'var(--olive)', textDecoration: 'underline' }}>Privacy Policy</Link>
+                      {' '}and{' '}
+                      <Link href="/terms" style={{ color: 'var(--olive)', textDecoration: 'underline' }}>Terms of Service</Link>. *
+                    </label>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      id="accountNotifications"
+                      checked={accountNotifications}
+                      onChange={e => setAccountNotifications(e.target.checked)}
+                      className="mt-1 w-4 h-4 rounded flex-shrink-0"
+                      style={{ accentColor: 'var(--olive)' }}
+                    />
+                    <label htmlFor="accountNotifications" style={{ fontSize: '0.72rem', color: 'rgba(10,31,26,0.45)', lineHeight: 1.6 }}>
+                      By checking this box, I agree to receive Transactional Account Notification SMS messages from Nest Builder Finance at the phone number provided. I understand I may opt out at any time by replying STOP. Reply HELP for help. Message and data rates may apply. Message frequency varies. Opting in is optional and not required to submit this form. Consent is not required as a condition of purchasing any products or services.
+                    </label>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      id="customerCare"
+                      checked={customerCare}
+                      onChange={e => setCustomerCare(e.target.checked)}
+                      className="mt-1 w-4 h-4 rounded flex-shrink-0"
+                      style={{ accentColor: 'var(--olive)' }}
+                    />
+                    <label htmlFor="customerCare" style={{ fontSize: '0.72rem', color: 'rgba(10,31,26,0.45)', lineHeight: 1.6 }}>
+                      By checking this box, I agree to receive Promotional Marketing SMS messages from Nest Builder Finance at the phone number provided, including special offers and exclusive updates. I understand I may opt out at any time by replying STOP. Reply HELP for help. Message and data rates may apply. Message frequency varies. Opting in is optional and not required to submit this form. Consent is not required as a condition of purchasing any products or services.
+                    </label>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="btn-forest w-full justify-center"
+                  style={{ opacity: isSubmitting ? 0.6 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
+                >
+                  {isSubmitting ? 'Creating Account…' : 'Create Account'}
+                  {!isSubmitting && (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  )}
+                </button>
+              </form>
             )}
           </div>
         </div>
